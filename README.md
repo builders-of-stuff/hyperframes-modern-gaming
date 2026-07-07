@@ -41,6 +41,40 @@ Rendered output: [`renders/modern-state-of-gaming.mp4`](renders/modern-state-of-
 - **Hard-kill scene exits** — each scene fades out and pins `opacity: 0` at its clip boundary
   so non-linear seeking never leaves stale state.
 
+## Bonus: `limits.html` — a "pushing HyperFrames to its limits" reel
+
+A second ~44-second composition ([`limits.html`](limits.html)) that stress-tests what a
+render-HTML-to-video engine can do **beyond fading text and counting numbers** — every effect
+is deterministic (a pure function of timeline time) and, crucially, **canvas-free** so it
+captures with the standard local renderer:
+
+![Limits reel contact sheet](snapshots/limits-contact-sheet.jpg)
+
+1. **SVG filter plasma** — a gradient warped by `feTurbulence` → `feDisplacementMap` →
+   `feGaussianBlur`, animated via GSAP `attr` tweens. A generative "shader" with zero bitmaps.
+2. **CSS 3D** — six cards on a `preserve-3d` ring under one `perspective` camera. Real Z depth,
+   no WebGL, no library.
+3. **DOM particle galaxy** — 600 `<div>`s perspective-projected and spun in code; every
+   particle's `(x, y)` recomputed from `t`.
+4. **SVG vector** — a path that draws itself via `stroke-dashoffset` (`getTotalLength()`), then
+   morphs point-for-point between ring → star → play shapes.
+5. **Filter compositing** — liquid metaballs: blobs blurred then threshold-sharpened with
+   `feColorMatrix` so they fuse and split like fluid.
+6. **Per-glyph decode** — kinetic type where each letter locks to its own timestamp.
+
+A live `t = …s` readout in the corner underlines the core idea: the renderer seeks the one
+paused GSAP timeline frame-by-frame, so any frame is reproducible from its time alone.
+
+> **Engineering notes captured while building this** (real constraints of the current CLI):
+> - `<canvas>`/WebGL layers don't capture in the default local renderer (`ctx.drawElementImage
+>   is not a function`) — they need `--docker`. SVG filters + CSS 3D + DOM give you most of the
+>   same visual range with none of that friction.
+> - Drive per-frame logic from a tween with a **real animated proxy property**
+>   (`tl.to({k:0}, {k:1, onUpdate})`), not an empty `{}` — and pin `opacity:0` at each clip
+>   boundary so out-of-order seeks stay clean.
+
+Render it with: `npx hyperframes render -c limits.html --output renders/hyperframes-limits-reel.mp4`
+
 ## Run it yourself
 
 Prerequisites: **Node.js 22+** and **FFmpeg**.
@@ -55,17 +89,21 @@ npm run check
 # capture still frames for review
 npx hyperframes snapshot --at 2.5,11.8,22,31,40,49,57
 
-# render to MP4
+# render index.html to MP4
 npm run render
+
+# render the limits reel
+npx hyperframes render -c limits.html --output renders/hyperframes-limits-reel.mp4
 ```
 
 ## Project layout
 
 ```
-index.html      # the entire composition — DOM timing + GSAP timeline
+index.html       # main video — "The Modern State of Gaming"
+limits.html      # bonus reel — SVG filters, CSS 3D, particles, morph, metaballs, decode
 hyperframes.json # framework config (paths, registry)
 meta.json        # project id / name
-renders/         # rendered MP4 output
+renders/         # rendered MP4 outputs
 snapshots/       # frame captures used to verify the design
 CLAUDE.md        # authoring guide + rules for AI agents editing this project
 ```

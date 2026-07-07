@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>HyperFrames — Limits Reel</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1920px; height: 1080px; overflow: hidden;
+        background: #04050c; color: #eaf0ff;
+        font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .mono { font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+
+      /* generative nebula background (SVG filter, no bitmap) */
+      #nebula { position: absolute; inset: 0; opacity: 0.5; }
+      #bg-tint {
+        position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(1500px 1000px at 50% 50%, transparent 45%, rgba(2, 3, 10, 0.75));
+      }
+
+      .scene { position: absolute; inset: 0; }
+      .center {
+        width: 100%; height: 100%;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 90px 140px;
+      }
+
+      /* chrome */
+      #chrome { position: absolute; inset: 0; pointer-events: none; }
+      .wm { position: absolute; top: 46px; font-size: 22px; letter-spacing: 3px; text-transform: uppercase; color: #b8c4e0; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85); }
+      #wm-left { left: 56px; }
+      #wm-left b { color: #6ffff0; }
+      #wm-right { right: 56px; text-align: right; }
+      #tclock { color: #ff77b0; }
+
+      .label { position: absolute; left: 64px; bottom: 72px; text-align: left; max-width: 980px; }
+      .label .num {
+        display: inline-block; font-size: 22px; font-weight: 800; letter-spacing: 2px; color: #ffffff;
+        background: linear-gradient(92deg, #f72585, #7b5cff); padding: 7px 15px; border-radius: 8px; margin-bottom: 16px;
+      }
+      .label .name { font-size: 42px; font-weight: 800; line-height: 1.1; color: #ffffff; }
+      .label .spec { margin-top: 12px; font-size: 23px; color: #9fb0d6; }
+      .label .spec b { color: #6ffff0; font-weight: 700; }
+
+      .grad {
+        background: linear-gradient(92deg, #f72585 0%, #b5179e 28%, #7b5cff 62%, #48bfe3 100%);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .eyebrow { font-size: 24px; font-weight: 700; letter-spacing: 8px; text-transform: uppercase; color: #6ffff0; margin-bottom: 30px; }
+      .big { font-size: 116px; font-weight: 900; letter-spacing: -3px; line-height: 0.98; text-transform: uppercase; }
+      .sub { margin-top: 34px; font-size: 32px; color: #aebbdd; max-width: 1150px; line-height: 1.45; }
+      .credit { margin-top: 44px; font-size: 26px; color: #8391b8; letter-spacing: 1px; }
+      .credit b { color: #6ffff0; }
+      #s2 .center { position: relative; }
+      #s2-scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+        background: radial-gradient(1000px 560px at 50% 46%, rgba(4, 5, 14, 0.78), transparent 72%); }
+      #s2 .huge { font-size: 132px; font-weight: 900; letter-spacing: -4px; line-height: 0.92; text-shadow: 0 3px 40px rgba(0, 0, 0, 0.55); }
+      #s2 .sub, #s2 .eyebrow { text-shadow: 0 2px 24px rgba(0, 0, 0, 0.8); }
+      .stage { position: absolute; inset: 0; }
+
+      /* CSS 3D ring */
+      #ring-wrap { position: absolute; inset: 0; display: grid; place-items: center; perspective: 1400px; }
+      #ring { position: relative; width: 420px; height: 300px; transform-style: preserve-3d; }
+      .rcard {
+        position: absolute; left: 0; top: 0; width: 420px; height: 300px; border-radius: 22px;
+        display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+        padding: 30px 32px; backface-visibility: hidden;
+        border: 1px solid rgba(140, 170, 240, 0.35);
+        background: linear-gradient(160deg, rgba(30, 22, 66, 0.94), rgba(10, 12, 30, 0.94));
+        box-shadow: 0 0 60px rgba(123, 92, 255, 0.25);
+      }
+      .rcard .rk { font: 800 26px "SF Mono", monospace; color: #6ffff0; letter-spacing: 1px; }
+      .rcard .rv { font-size: 92px; font-weight: 900; line-height: 1; color: #fff; }
+      .rcard .rd { font-size: 22px; color: #9fb0d6; }
+
+      /* decode */
+      #decode { font-size: 88px; font-weight: 900; letter-spacing: 1px; line-height: 1.06; max-width: 1560px; text-transform: uppercase; }
+      #decode .g { display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="43.5" data-width="1920" data-height="1080">
+      <!-- generative nebula (feTurbulence + displacement), animated via attr tweens -->
+      <svg id="nebula" class="clip" data-start="0" data-duration="43.5" data-track-index="0" width="1920" height="1080" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="neb-grad" x1="0" y1="0" x2="1920" y2="1080" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#2a0a4a" /><stop offset="0.5" stop-color="#0a1030" /><stop offset="1" stop-color="#3a0a2a" />
+          </linearGradient>
+          <filter id="neb-f" x="-15%" y="-15%" width="130%" height="130%">
+            <feTurbulence id="neb-t" type="fractalNoise" baseFrequency="0.004 0.006" numOctaves="4" seed="11" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" id="neb-d" scale="120" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+        <rect x="-400" y="-400" width="2720" height="1880" fill="url(#neb-grad)" filter="url(#neb-f)" />
+      </svg>
+      <div id="bg-tint" class="clip" data-start="0" data-duration="43.5" data-track-index="1"></div>
+
+      <div id="chrome" class="clip" data-start="0" data-duration="43.5" data-track-index="9">
+        <div id="wm-left" class="wm mono">HYPER<b>FRAMES</b> · LIMITS REEL</div>
+        <div id="wm-right" class="wm mono">seek-driven · t = <span id="tclock">0.00</span>s</div>
+      </div>
+
+      <!-- 1 · intro -->
+      <section id="s1" class="scene clip" data-start="0" data-duration="4" data-track-index="2">
+        <div class="center">
+          <div id="s1-eye" class="eyebrow">A Field Test</div>
+          <div id="s1-t1" class="big">Pushing</div>
+          <div id="s1-t2" class="big grad">HyperFrames</div>
+          <div id="s1-t3" class="big">to its limits</div>
+          <div id="s1-sub" class="sub">Six things a “render-HTML-to-video” engine has no business being able to do.</div>
+        </div>
+      </section>
+
+      <!-- 2 · SVG filter plasma -->
+      <section id="s2" class="scene clip" data-start="4" data-duration="6" data-track-index="3">
+        <svg id="plasma" class="stage" width="1920" height="1080" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="pl-grad" x1="0" y1="0" x2="1920" y2="1080" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#f72585" /><stop offset="0.33" stop-color="#7b5cff" />
+              <stop offset="0.66" stop-color="#48bfe3" /><stop offset="1" stop-color="#f72585" />
+            </linearGradient>
+            <filter id="pl-f" x="-15%" y="-15%" width="130%" height="130%">
+              <feTurbulence id="pl-t" type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="5" seed="3" result="n" />
+              <feDisplacementMap in="SourceGraphic" in2="n" id="pl-d" scale="260" xChannelSelector="R" yChannelSelector="G" result="disp" />
+              <feGaussianBlur in="disp" stdDeviation="2" />
+            </filter>
+          </defs>
+          <rect x="-500" y="-500" width="2920" height="2080" fill="url(#pl-grad)" filter="url(#pl-f)" />
+        </svg>
+        <div class="center">
+          <div id="s2-scrim"></div>
+          <div id="s2-eye" class="eyebrow">This whole surface is math</div>
+          <div id="s2-h" class="huge" style="color: #ffffff">0 bitmaps</div>
+          <div id="s2-sub" class="sub">A gradient warped by fractal noise, recomputed every frame — no image, no video file.</div>
+        </div>
+        <div id="s2-label" class="label">
+          <span class="num mono">① SVG FILTER PRIMITIVES</span>
+          <div class="name">Generative plasma</div>
+          <div class="spec mono">feTurbulence → <b>feDisplacementMap</b> → feGaussianBlur, animated by GSAP attr tweens</div>
+        </div>
+      </section>
+
+      <!-- 3 · CSS 3D ring -->
+      <section id="s3" class="scene clip" data-start="10" data-duration="6" data-track-index="4">
+        <div id="ring-wrap" class="stage">
+          <div id="ring">
+            <div class="rcard" data-i="0"><div class="rk">FPS</div><div class="rv">144</div><div class="rd">buttery frame pacing</div></div>
+            <div class="rcard" data-i="1"><div class="rk">DRAW CALLS</div><div class="rv">1</div><div class="rd">it’s just the DOM</div></div>
+            <div class="rcard" data-i="2"><div class="rk">LAYERS</div><div class="rv">8</div><div class="rd">real Z depth</div></div>
+            <div class="rcard" data-i="3"><div class="rk">ENGINE</div><div class="rv">CSS</div><div class="rd">perspective + preserve-3d</div></div>
+            <div class="rcard" data-i="4"><div class="rk">ASSETS</div><div class="rv">0</div><div class="rd">nothing to download</div></div>
+            <div class="rcard" data-i="5"><div class="rk">SEEK</div><div class="rv">∞</div><div class="rd">any frame, instantly</div></div>
+          </div>
+        </div>
+        <div id="s3-label" class="label">
+          <span class="num mono">② CSS 3D</span>
+          <div class="name">Cards in real depth</div>
+          <div class="spec mono">a <b>preserve-3d</b> ring under one perspective camera — no WebGL, no library</div>
+        </div>
+      </section>
+
+      <!-- 4 · DOM particle galaxy -->
+      <section id="s4" class="scene clip" data-start="16" data-duration="6" data-track-index="5">
+        <div id="galaxy" class="stage"></div>
+        <div id="s4-label" class="label">
+          <span class="num mono">③ DOM PARTICLES</span>
+          <div class="name">A 600-element galaxy</div>
+          <div class="spec mono">600 divs, perspective-projected & spun in code — every (x,y) a <b>pure function of t</b></div>
+        </div>
+      </section>
+
+      <!-- 5 · SVG draw + morph -->
+      <section id="s5" class="scene clip" data-start="22" data-duration="6" data-track-index="6">
+        <div class="center">
+          <svg id="svgstage" width="720" height="560" viewBox="0 0 720 560" fill="none">
+            <path id="morph" stroke="url(#sg)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <defs>
+              <linearGradient id="sg" x1="0" y1="0" x2="720" y2="560" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#f72585" /><stop offset="0.5" stop-color="#7b5cff" /><stop offset="1" stop-color="#48bfe3" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div id="s5-label" class="label">
+          <span class="num mono">④ SVG VECTOR</span>
+          <div class="name">Self-drawing + shape morph</div>
+          <div class="spec mono"><b>stroke-dashoffset</b> draw via getTotalLength(), then point-for-point interpolation</div>
+        </div>
+      </section>
+
+      <!-- 6 · SVG goo / metaballs -->
+      <section id="s6" class="scene clip" data-start="28" data-duration="6" data-track-index="7">
+        <svg id="goostage" class="stage" width="1920" height="1080">
+          <defs>
+            <filter id="goo">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="26" result="b" />
+              <feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 28 -13" result="goo" />
+              <feBlend in="SourceGraphic" in2="goo" />
+            </filter>
+            <radialGradient id="gg1"><stop stop-color="#ff9be2" /><stop offset="1" stop-color="#f72585" /></radialGradient>
+            <radialGradient id="gg2"><stop stop-color="#a9c7ff" /><stop offset="1" stop-color="#4e71ff" /></radialGradient>
+            <radialGradient id="gg3"><stop stop-color="#b6fff4" /><stop offset="1" stop-color="#48bfe3" /></radialGradient>
+          </defs>
+          <g id="blobs" filter="url(#goo)"></g>
+        </svg>
+        <div id="s6-label" class="label">
+          <span class="num mono">⑤ FILTER COMPOSITING</span>
+          <div class="name">Liquid metaballs</div>
+          <div class="spec mono">blobs blurred, then <b>threshold-sharpened</b> — they fuse and split like fluid</div>
+        </div>
+      </section>
+
+      <!-- 7 · decode -->
+      <section id="s7" class="scene clip" data-start="34" data-duration="5.5" data-track-index="8">
+        <div class="center">
+          <div id="s7-eye" class="eyebrow">Why any of this is even possible</div>
+          <div id="decode" class="mono"></div>
+        </div>
+        <div id="s7-label" class="label">
+          <span class="num mono">⑥ KINETIC TYPE</span>
+          <div class="name">Per-glyph decode</div>
+          <div class="spec mono">each letter locks at its own timestamp · <b>no timers, no randomness at render</b></div>
+        </div>
+      </section>
+
+      <!-- 8 · outro -->
+      <section id="s8" class="scene clip" data-start="39.5" data-duration="4" data-track-index="8">
+        <div class="center">
+          <div id="s8-t" class="big">And it’s all <span class="grad">one HTML file.</span></div>
+          <div id="s8-c" class="credit mono">Made with <b>HyperFrames</b> — HTML → MP4 · github.com/builders-of-stuff</div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      function mulberry32(seed) {
+        return function () {
+          seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      /* ---- CSS 3D ring: place 6 cards around a circle ---- */
+      (() => {
+        const cards = document.querySelectorAll("#ring .rcard");
+        const n = cards.length, R = 620;
+        cards.forEach((c, i) => {
+          const a = (i / n) * 360;
+          c.style.transform = `rotateY(${a}deg) translateZ(${R}px)`;
+        });
+      })();
+
+      /* ---- DOM particle galaxy: build 600 dots ---- */
+      const galaxy = (() => {
+        const host = document.getElementById("galaxy");
+        const N = 600, rng = mulberry32(1337);
+        const base = new Float32Array(N * 4); // x, z, y, seed
+        const els = [];
+        for (let i = 0; i < N; i++) {
+          const arm = i % 2 === 0 ? 0 : Math.PI;
+          const rad = Math.pow(rng(), 0.5) * 5.2;
+          const ang = rad * 1.5 + arm + (rng() - 0.5) * 0.5;
+          const spread = 0.2 + rad * 0.05;
+          base[i * 4 + 0] = Math.cos(ang) * rad + (rng() - 0.5) * spread;
+          base[i * 4 + 1] = Math.sin(ang) * rad + (rng() - 0.5) * spread;
+          base[i * 4 + 2] = (rng() - 0.5) * spread * 1.2;
+          base[i * 4 + 3] = rng();
+          const d = document.createElement("div");
+          const warm = base[i * 4 + 3] > 0.5;
+          d.style.cssText =
+            "position:absolute;left:960px;top:540px;width:10px;height:10px;border-radius:50%;will-change:transform;" +
+            "background:" + (warm ? "#ff77b0" : "#7ba8ff") + ";box-shadow:0 0 10px " + (warm ? "#f72585" : "#4e71ff") + ";";
+          host.appendChild(d);
+          els.push(d);
+        }
+        return {
+          draw(localT, grow) {
+            const ry = localT * 0.5, cx = 960, cy = 540, cz = 9, f = 900;
+            const cs = Math.cos(ry), sn = Math.sin(ry);
+            const tilt = 0.5;
+            const ct = Math.cos(tilt), st = Math.sin(tilt);
+            for (let i = 0; i < N; i++) {
+              let x = base[i * 4] * grow, z = base[i * 4 + 1] * grow, y = base[i * 4 + 2] * grow;
+              // rotate about Y
+              let x1 = x * cs - z * sn, z1 = x * sn + z * cs;
+              // tilt about X
+              let y1 = y * ct - z1 * st, z2 = y * st + z1 * ct;
+              const depth = z2 + cz;
+              const s = f / depth;
+              const sx = cx + x1 * s, sy = cy + y1 * s;
+              const scale = Math.max(0.2, s * 0.02 * (0.6 + base[i * 4 + 3]));
+              const el = els[i];
+              el.style.transform = `translate(${(sx - 960).toFixed(1)}px,${(sy - 540).toFixed(1)}px) scale(${scale.toFixed(2)})`;
+              el.style.opacity = Math.max(0.15, Math.min(1, (s * 0.18))).toFixed(2);
+            }
+          },
+        };
+      })();
+
+      /* ---- SVG goo blobs ---- */
+      const goo = (() => {
+        const g = document.getElementById("blobs");
+        const specs = [
+          { r: 150, grad: "gg1", ax: 300, ay: 170, sx: 1.1, sy: 0.8, ph: 0 },
+          { r: 130, grad: "gg2", ax: 260, ay: 220, sx: 0.8, sy: 1.2, ph: 1.7 },
+          { r: 170, grad: "gg3", ax: 320, ay: 150, sx: 1.3, sy: 0.9, ph: 3.1 },
+          { r: 110, grad: "gg1", ax: 220, ay: 260, sx: 1.0, sy: 1.1, ph: 4.6 },
+          { r: 140, grad: "gg2", ax: 300, ay: 200, sx: 0.9, sy: 1.0, ph: 2.3 },
+        ];
+        const circles = specs.map((s) => {
+          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("r", s.r);
+          c.setAttribute("fill", `url(#${s.grad})`);
+          g.appendChild(c);
+          return c;
+        });
+        return {
+          draw(localT) {
+            const cx = 960, cy = 540, t = localT;
+            circles.forEach((c, i) => {
+              const s = specs[i];
+              const x = cx + Math.sin(t * s.sx + s.ph) * s.ax;
+              const y = cy + Math.cos(t * s.sy + s.ph * 1.3) * s.ay;
+              c.setAttribute("cx", x.toFixed(1));
+              c.setAttribute("cy", y.toFixed(1));
+            });
+          },
+        };
+      })();
+
+      /* ---- SVG stroke-draw + morph ---- */
+      const svgMorph = (() => {
+        const path = document.getElementById("morph");
+        function circlePts(cx, cy, r, n) { const a = []; for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2; a.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r]); } return a; }
+        function starPts(cx, cy, R, r, n) { const a = []; for (let i = 0; i < n; i++) { const rr = i % 2 === 0 ? R : r; const t = -Math.PI / 2 + (i / n) * Math.PI * 2; a.push([cx + Math.cos(t) * rr, cy + Math.sin(t) * rr]); } return a; }
+        function playPts(cx, cy, s, n) { const V = [[cx - s * 0.5, cy - s], [cx - s * 0.5, cy + s], [cx + s, cy]]; const a = []; for (let i = 0; i < n; i++) { const seg = (i / n) * 3, si = Math.floor(seg), fr = seg - si; const A = V[si], B = V[(si + 1) % 3]; a.push([A[0] + (B[0] - A[0]) * fr, A[1] + (B[1] - A[1]) * fr]); } return a; }
+        const N = 120, cx = 360, cy = 280;
+        const A = circlePts(cx, cy, 200, N), B = starPts(cx, cy, 220, 92, N), C = playPts(cx, cy, 200, N);
+        function ease(x) { return x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3); }
+        function toPath(p) { let d = "M " + p[0][0].toFixed(1) + " " + p[0][1].toFixed(1); for (let i = 1; i < p.length; i++) d += " L " + p[i][0].toFixed(1) + " " + p[i][1].toFixed(1); return d + " Z"; }
+        function lerp(a, b, t) { const o = []; for (let i = 0; i < a.length; i++) o.push([a[i][0] + (b[i][0] - a[i][0]) * t, a[i][1] + (b[i][1] - a[i][1]) * t]); return o; }
+        path.setAttribute("d", toPath(A));
+        const total = path.getTotalLength();
+        path.style.strokeDasharray = total;
+        path.style.strokeDashoffset = total;
+        return {
+          length: total,
+          setDraw(off) { path.style.strokeDashoffset = off; },
+          setMorph(p) {
+            let pts;
+            if (p < 0.5) pts = lerp(A, B, ease((p - 0.32) / 0.16));
+            else pts = lerp(B, C, ease((p - 0.6) / 0.18));
+            path.setAttribute("d", toPath(pts));
+          },
+        };
+      })();
+
+      /* ---- decode text ---- */
+      const decode = (() => {
+        const host = document.getElementById("decode");
+        const PHRASE = "EVERY FRAME IS A PURE FUNCTION OF TIME";
+        const CH = "!<>-_\\/[]{}=+*^?#01ABCDEF";
+        const spans = [];
+        for (const ch of PHRASE) {
+          const s = document.createElement("span");
+          s.className = "g";
+          s.textContent = ch === " " ? " " : ch;
+          host.appendChild(s);
+          spans.push({ el: s, ch });
+        }
+        return {
+          set(localT) {
+            const start = 0.4, span = 2.7, per = span / PHRASE.length;
+            for (let i = 0; i < spans.length; i++) {
+              const it = spans[i];
+              if (it.ch === " ") { it.el.textContent = " "; continue; }
+              const rt = start + i * per;
+              if (localT >= rt) { it.el.textContent = it.ch; it.el.style.color = "#eaf0ff"; }
+              else if (localT >= rt - 0.5) { it.el.textContent = CH[(Math.floor(localT * 40) + i * 7) % CH.length]; it.el.style.color = "#6ffff0"; }
+              else { it.el.textContent = " "; }
+            }
+          },
+        };
+      })();
+
+      /* ============================================================
+         TIMELINE
+         ============================================================ */
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+      const clock = document.getElementById("tclock");
+
+      // live clock (real proxy so onUpdate fires on every seek)
+      tl.to({ k: 0 }, { k: 1, duration: 43.5, ease: "none", onUpdate: () => { clock.textContent = tl.time().toFixed(2); } }, 0);
+
+      // nebula drifts the whole time (attr tweens = deterministic on seek)
+      tl.to("#neb-t", { attr: { baseFrequency: "0.007 0.010" }, duration: 43.5, ease: "sine.inOut" }, 0);
+      tl.to("#neb-d", { attr: { scale: 190 }, duration: 43.5, ease: "sine.inOut" }, 0);
+
+      function fade(sel, start, end) {
+        tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power1.out" }, start);
+        tl.to(sel, { opacity: 0, duration: 0.4, ease: "power1.in" }, end - 0.4);
+        tl.set(sel, { opacity: 0 }, end);
+      }
+
+      /* 1 · intro */
+      fade("#s1 .center", 0.15, 4);
+      tl.from("#s1-eye", { y: -20, opacity: 0, duration: 0.5 }, 0.3);
+      tl.from(["#s1-t1", "#s1-t2", "#s1-t3"], { y: 70, opacity: 0, duration: 0.7, stagger: 0.14 }, 0.5);
+      tl.from("#s1-sub", { y: 20, opacity: 0, duration: 0.6 }, 1.5);
+
+      /* 2 · plasma */
+      fade("#plasma", 4.0, 10);
+      fade("#s2 .center", 4.5, 10);
+      fade("#s2-label", 4.6, 10);
+      tl.to("#pl-t", { attr: { baseFrequency: "0.012 0.016" }, duration: 6, ease: "sine.inOut" }, 4);
+      tl.fromTo("#pl-d", { attr: { scale: 90 } }, { attr: { scale: 320 }, duration: 6, ease: "power1.inOut" }, 4);
+      tl.from("#s2-h", { scale: 0.82, opacity: 0, transformOrigin: "50% 50%", duration: 0.8, ease: "back.out(1.5)" }, 4.7);
+      tl.from("#s2-sub", { y: 18, opacity: 0, duration: 0.6 }, 5.4);
+
+      /* 3 · CSS 3D ring */
+      fade("#ring-wrap", 10.0, 16);
+      fade("#s3-label", 10.4, 16);
+      tl.fromTo("#ring", { rotationY: -40, rotationX: 6 }, { rotationY: 300, rotationX: -6, duration: 6, ease: "power1.inOut" }, 10);
+
+      /* 4 · particle galaxy */
+      const gState = { grow: 0.7 };
+      fade("#galaxy", 16.0, 22);
+      fade("#s4-label", 16.4, 22);
+      tl.to(gState, { grow: 1.05, duration: 6, ease: "power1.inOut", onUpdate: () => galaxy.draw(tl.time() - 16, gState.grow) }, 16);
+
+      /* 5 · SVG draw + morph */
+      fade("#svgstage", 22.15, 28);
+      fade("#s5-label", 22.4, 28);
+      const svgState = { off: svgMorph.length };
+      tl.to(svgState, { off: 0, duration: 1.5, ease: "power2.inOut", onUpdate: () => svgMorph.setDraw(svgState.off) }, 22.3);
+      tl.to({ m: 0 }, { m: 1, duration: 6, ease: "none", onUpdate: () => svgMorph.setMorph((tl.time() - 22) / 6) }, 22);
+
+      /* 6 · goo metaballs */
+      fade("#goostage", 28.0, 34);
+      fade("#s6-label", 28.4, 34);
+      tl.to({ g: 0 }, { g: 1, duration: 6, ease: "none", onUpdate: () => goo.draw(tl.time() - 28) }, 28);
+
+      /* 7 · decode */
+      fade("#s7 .center", 34.15, 39.5);
+      fade("#s7-label", 34.4, 39.5);
+      tl.from("#s7-eye", { y: -18, opacity: 0, duration: 0.5 }, 34.3);
+      tl.to({ d: 0 }, { d: 1, duration: 5.5, ease: "none", onUpdate: () => decode.set(tl.time() - 34) }, 34);
+
+      /* 8 · outro */
+      fade("#s8 .center", 39.65, 43.5);
+      tl.from("#s8-t", { y: 50, opacity: 0, scale: 0.94, transformOrigin: "50% 50%", duration: 0.9 }, 39.9);
+      tl.from("#s8-c", { y: 20, opacity: 0, duration: 0.7 }, 40.8);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
