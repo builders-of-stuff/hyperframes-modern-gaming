@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+
+# Per-frame snapshot PNGs are large verification artifacts — keep only the contact sheet.
+snapshots/frame-*.png

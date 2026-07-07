@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>The Modern State of Gaming</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #05060f;
+        font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+        color: #eaf0ff;
+        -webkit-font-smoothing: antialiased;
+      }
+      .mono {
+        font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+      }
+
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+
+      /* ---------- shared background ---------- */
+      #bg {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(1200px 900px at 18% 12%, rgba(114, 9, 183, 0.28), transparent 60%),
+          radial-gradient(1100px 900px at 85% 88%, rgba(72, 191, 227, 0.22), transparent 60%),
+          linear-gradient(160deg, #070818 0%, #05060f 55%, #08040e 100%);
+      }
+      .glow {
+        position: absolute;
+        width: 900px;
+        height: 900px;
+        border-radius: 50%;
+        filter: blur(120px);
+        opacity: 0.5;
+      }
+      #glow-a {
+        top: -260px;
+        left: -180px;
+        background: radial-gradient(circle, rgba(247, 37, 133, 0.55), transparent 65%);
+      }
+      #glow-b {
+        bottom: -300px;
+        right: -160px;
+        background: radial-gradient(circle, rgba(78, 113, 255, 0.5), transparent 65%);
+      }
+      #grid {
+        position: absolute;
+        inset: -2px;
+        background-image:
+          linear-gradient(rgba(120, 150, 220, 0.06) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(120, 150, 220, 0.06) 1px, transparent 1px);
+        background-size: 64px 64px;
+        mask-image: radial-gradient(1400px 900px at 50% 45%, #000 40%, transparent 85%);
+      }
+      #vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(1500px 1000px at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55));
+      }
+
+      /* ---------- scene scaffolding ---------- */
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+      }
+      .inner {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 120px 160px;
+      }
+      .eyebrow {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 8px;
+        text-transform: uppercase;
+        color: #6ffff0;
+        margin-bottom: 34px;
+      }
+      .dot {
+        color: #f72585;
+      }
+      .lead {
+        font-size: 34px;
+        font-weight: 500;
+        color: #aebbdd;
+        max-width: 1200px;
+        line-height: 1.45;
+      }
+
+      /* ---------- scene 1 : title ---------- */
+      .t-word {
+        font-size: 132px;
+        font-weight: 900;
+        letter-spacing: -3px;
+        line-height: 0.98;
+        text-transform: uppercase;
+      }
+      .grad {
+        background: linear-gradient(92deg, #f72585 0%, #b5179e 30%, #7b5cff 62%, #48bfe3 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      #s1 .lead {
+        margin-top: 40px;
+      }
+
+      /* ---------- scene 2 : count-up ---------- */
+      .count-wrap {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 6px;
+        width: 1300px;
+      }
+      #s2-prefix,
+      #s2-suffix {
+        font-size: 120px;
+        font-weight: 800;
+        color: #48bfe3;
+      }
+      #s2-num {
+        font-size: 120px;
+        font-weight: 900;
+        letter-spacing: -4px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        color: #ffffff;
+      }
+      #s2 .label {
+        margin-top: 28px;
+        font-size: 40px;
+        font-weight: 800;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: #eaf0ff;
+      }
+      .chips {
+        display: flex;
+        gap: 26px;
+        margin-top: 56px;
+      }
+      .chip {
+        padding: 20px 34px;
+        border: 1px solid rgba(120, 150, 220, 0.35);
+        border-radius: 999px;
+        background: rgba(20, 26, 54, 0.55);
+        font-size: 28px;
+        font-weight: 600;
+        color: #cdd8f5;
+      }
+      .chip b {
+        color: #6ffff0;
+        font-weight: 800;
+      }
+
+      /* ---------- scene 3 : platform cards ---------- */
+      .section-title {
+        font-size: 84px;
+        font-weight: 900;
+        letter-spacing: -2px;
+        text-transform: uppercase;
+        margin-bottom: 64px;
+      }
+      .cards {
+        display: flex;
+        gap: 30px;
+      }
+      .card {
+        width: 320px;
+        height: 360px;
+        border-radius: 26px;
+        border: 1px solid rgba(120, 150, 220, 0.28);
+        background: linear-gradient(180deg, rgba(28, 34, 66, 0.85), rgba(12, 14, 32, 0.85));
+        padding: 40px 32px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        text-align: left;
+      }
+      .card.hot {
+        border-color: rgba(247, 37, 133, 0.6);
+        background: linear-gradient(180deg, rgba(84, 16, 74, 0.9), rgba(30, 10, 34, 0.92));
+      }
+      .card .k {
+        font-size: 40px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+      .card .v {
+        font-size: 66px;
+        font-weight: 900;
+        line-height: 1;
+        color: #6ffff0;
+      }
+      .card.hot .v {
+        color: #ff77b0;
+      }
+      .card .d {
+        font-size: 24px;
+        color: #aebbdd;
+        line-height: 1.35;
+      }
+
+      /* ---------- scenes 4-6 : statement scenes ---------- */
+      .stmt-title {
+        font-size: 104px;
+        font-weight: 900;
+        letter-spacing: -3px;
+        line-height: 1;
+        text-transform: uppercase;
+        max-width: 1500px;
+      }
+      .stmt-title .line {
+        display: block;
+      }
+      .stmt-body {
+        margin-top: 44px;
+        font-size: 36px;
+        font-weight: 500;
+        color: #b3c0e2;
+        max-width: 1240px;
+        line-height: 1.5;
+      }
+      .namerow {
+        display: flex;
+        gap: 18px;
+        margin-top: 52px;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 1400px;
+      }
+      .name {
+        padding: 16px 30px;
+        border-radius: 14px;
+        background: rgba(20, 26, 54, 0.6);
+        border: 1px solid rgba(120, 150, 220, 0.28);
+        font-size: 30px;
+        font-weight: 700;
+        color: #dfe7ff;
+      }
+
+      /* ---------- scene 7 : outro ---------- */
+      #s7 .out-title {
+        font-size: 118px;
+        font-weight: 900;
+        letter-spacing: -3px;
+        line-height: 1;
+        text-transform: uppercase;
+        max-width: 1500px;
+      }
+      #s7 .credit {
+        margin-top: 56px;
+        font-size: 30px;
+        color: #8ea0c4;
+        letter-spacing: 1px;
+      }
+      #s7 .credit b {
+        color: #6ffff0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="60"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- ============ shared background ============ -->
+      <div id="bg" class="clip" data-start="0" data-duration="60" data-track-index="0">
+        <div id="glow-a" class="glow"></div>
+        <div id="glow-b" class="glow"></div>
+        <div id="grid"></div>
+        <div id="vignette"></div>
+      </div>
+
+      <!-- ============ scene 1 : title (0-9) ============ -->
+      <section id="s1" class="scene clip" data-start="0" data-duration="9" data-track-index="1">
+        <div class="inner">
+          <div id="s1-eyebrow" class="eyebrow">Field Report <span class="dot">·</span> 2026</div>
+          <div id="s1-w1" class="t-word">The Modern</div>
+          <div id="s1-w2" class="t-word">State of</div>
+          <div id="s1-w3" class="t-word grad">Gaming</div>
+          <div id="s1-sub" class="lead">How play quietly became the world's biggest culture.</div>
+        </div>
+      </section>
+
+      <!-- ============ scene 2 : scale count-up (9-18) ============ -->
+      <section id="s2" class="scene clip" data-start="9" data-duration="9" data-track-index="2">
+        <div class="inner">
+          <div id="s2-eyebrow" class="eyebrow">The Scale</div>
+          <div class="count-wrap">
+            <span id="s2-prefix">$</span><span id="s2-num">0</span><span id="s2-suffix">B</span>
+          </div>
+          <div id="s2-label" class="label">Global Games Market · 2026 (est.)</div>
+          <div class="chips">
+            <div id="s2-c1" class="chip"><b>3.4B</b> players worldwide</div>
+            <div id="s2-c2" class="chip">Bigger than <b>film + recorded music combined</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ scene 3 : platforms (18-27) ============ -->
+      <section id="s3" class="scene clip" data-start="18" data-duration="9" data-track-index="3">
+        <div class="inner">
+          <div id="s3-title" class="section-title">Play is <span class="grad">everywhere</span></div>
+          <div class="cards">
+            <div id="s3-card1" class="card hot">
+              <div class="k">Mobile</div>
+              <div class="v">~49%</div>
+              <div class="d">Half of all revenue lives in your pocket.</div>
+            </div>
+            <div id="s3-card2" class="card">
+              <div class="k">Console</div>
+              <div class="v">$50B+</div>
+              <div class="d">The living-room blockbuster is alive and well.</div>
+            </div>
+            <div id="s3-card3" class="card">
+              <div class="k">PC</div>
+              <div class="v">Open</div>
+              <div class="d">Storefronts, mods, and the home of indies.</div>
+            </div>
+            <div id="s3-card4" class="card">
+              <div class="k">Cloud</div>
+              <div class="v">No box</div>
+              <div class="d">Streaming untethers the AAA game from hardware.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ scene 4 : forever games (27-36) ============ -->
+      <section id="s4" class="scene clip" data-start="27" data-duration="9" data-track-index="4">
+        <div class="inner">
+          <div id="s4-eyebrow" class="eyebrow">Live Service</div>
+          <div id="s4-title" class="stmt-title">The <span class="grad">forever</span> game</div>
+          <div id="s4-body" class="stmt-body">
+            The biggest titles aren't shipped anymore — they're seasons, worlds, and economies
+            that never end.
+          </div>
+          <div class="namerow">
+            <div id="s4-n1" class="name">Fortnite</div>
+            <div id="s4-n2" class="name">Roblox</div>
+            <div id="s4-n3" class="name">Minecraft</div>
+            <div id="s4-n4" class="name">GTA Online</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ scene 5 : indie (36-45) ============ -->
+      <section id="s5" class="scene clip" data-start="36" data-duration="9" data-track-index="5">
+        <div class="inner">
+          <div id="s5-eyebrow" class="eyebrow">Meanwhile, Solo</div>
+          <div id="s5-title" class="stmt-title">
+            <span class="line">One dev.</span>
+            <span class="line">Millions of <span class="grad">players</span>.</span>
+          </div>
+          <div id="s5-body" class="stmt-body">
+            The tools got so good that a single person can out-ship a studio.
+          </div>
+          <div class="namerow">
+            <div id="s5-n1" class="name">Balatro</div>
+            <div id="s5-n2" class="name">Vampire Survivors</div>
+            <div id="s5-n3" class="name">Stardew Valley</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ scene 6 : AI / next (45-54) ============ -->
+      <section id="s6" class="scene clip" data-start="45" data-duration="9" data-track-index="6">
+        <div class="inner">
+          <div id="s6-eyebrow" class="eyebrow">What's Next</div>
+          <div id="s6-title" class="stmt-title">The tools are <span class="grad">re-writing</span> themselves</div>
+          <div id="s6-body" class="stmt-body">
+            AI copilots for art, code, and whole worlds. The distance between "I have an idea"
+            and "it's playable" is collapsing toward zero.
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ scene 7 : outro (54-60) ============ -->
+      <section id="s7" class="scene clip" data-start="54" data-duration="6" data-track-index="7">
+        <div class="inner">
+          <div id="s7-title" class="out-title">The game is just <span class="grad">getting started</span></div>
+          <div id="s7-credit" class="credit mono">
+            Made with <b>HyperFrames</b> — HTML rendered to MP4 · github.com/builders-of-stuff
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+
+      /* ---- ambient background drift (finite) ---- */
+      tl.to("#glow-a", { x: 180, y: 120, duration: 20, repeat: 2, yoyo: true, ease: "sine.inOut" }, 0);
+      tl.to("#glow-b", { x: -160, y: -110, duration: 24, repeat: 1, yoyo: true, ease: "sine.inOut" }, 0);
+
+      /* helper: fade a scene's content in at start, out before the cut */
+      function scene(sel, start, end) {
+        tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power1.out" }, start);
+        tl.to(sel, { opacity: 0, duration: 0.4, ease: "power1.in" }, end - 0.4);
+        tl.set(sel, { opacity: 0 }, end); // hard kill at the clip boundary for non-linear seeks
+      }
+
+      /* ===== scene 1 : title (0-9) ===== */
+      scene("#s1 .inner", 0.15, 9);
+      tl.from("#s1-eyebrow", { y: -20, opacity: 0, duration: 0.6 }, 0.35);
+      tl.from(["#s1-w1", "#s1-w2", "#s1-w3"], { y: 70, opacity: 0, duration: 0.75, stagger: 0.16 }, 0.6);
+      tl.from("#s1-w3", { scale: 0.86, transformOrigin: "50% 50%", duration: 0.7, ease: "back.out(1.6)" }, 1.15);
+      tl.from("#s1-sub", { y: 24, opacity: 0, duration: 0.7 }, 1.9);
+
+      /* ===== scene 2 : count-up (9-18) ===== */
+      scene("#s2 .inner", 9.15, 18);
+      tl.from("#s2-eyebrow", { y: -18, opacity: 0, duration: 0.5 }, 9.35);
+      const s2 = { v: 0, size: 120 };
+      const numEl = document.getElementById("s2-num");
+      const preEl = document.getElementById("s2-prefix");
+      const sufEl = document.getElementById("s2-suffix");
+      tl.to(
+        s2,
+        {
+          v: 190,
+          size: 250,
+          duration: 2.1,
+          ease: "power3.out",
+          onUpdate: () => {
+            numEl.textContent = Math.round(s2.v).toString();
+            numEl.style.fontSize = s2.size + "px";
+            preEl.style.fontSize = s2.size * 0.72 + "px";
+            sufEl.style.fontSize = s2.size * 0.72 + "px";
+          },
+        },
+        9.6,
+      );
+      tl.from(["#s2-prefix", "#s2-suffix"], { opacity: 0, duration: 0.4 }, 9.6);
+      tl.from("#s2-label", { y: 18, opacity: 0, duration: 0.6 }, 10.4);
+      tl.from(["#s2-c1", "#s2-c2"], { y: 26, opacity: 0, duration: 0.6, stagger: 0.15 }, 11.9);
+
+      /* ===== scene 3 : platforms (18-27) ===== */
+      scene("#s3 .inner", 18.15, 27);
+      tl.from("#s3-title", { y: 40, opacity: 0, duration: 0.7 }, 18.4);
+      tl.from(
+        ["#s3-card1", "#s3-card2", "#s3-card3", "#s3-card4"],
+        { y: 90, opacity: 0, scale: 0.92, transformOrigin: "50% 100%", duration: 0.7, stagger: 0.14 },
+        18.9,
+      );
+
+      /* ===== scene 4 : forever games (27-36) ===== */
+      scene("#s4 .inner", 27.15, 36);
+      tl.from("#s4-eyebrow", { y: -18, opacity: 0, duration: 0.5 }, 27.35);
+      tl.from("#s4-title", { y: 44, opacity: 0, duration: 0.75 }, 27.7);
+      tl.from("#s4-body", { y: 24, opacity: 0, duration: 0.7 }, 28.4);
+      tl.from(["#s4-n1", "#s4-n2", "#s4-n3", "#s4-n4"], { y: 24, opacity: 0, duration: 0.5, stagger: 0.12 }, 29.2);
+
+      /* ===== scene 5 : indie (36-45) ===== */
+      scene("#s5 .inner", 36.15, 45);
+      tl.from("#s5-eyebrow", { y: -18, opacity: 0, duration: 0.5 }, 36.35);
+      tl.from("#s5-title", { y: 44, opacity: 0, duration: 0.75 }, 36.7);
+      tl.from("#s5-body", { y: 24, opacity: 0, duration: 0.7 }, 37.5);
+      tl.from(["#s5-n1", "#s5-n2", "#s5-n3"], { y: 24, opacity: 0, duration: 0.5, stagger: 0.12 }, 38.2);
+
+      /* ===== scene 6 : AI / next (45-54) ===== */
+      scene("#s6 .inner", 45.15, 54);
+      tl.from("#s6-eyebrow", { y: -18, opacity: 0, duration: 0.5 }, 45.35);
+      tl.from("#s6-title", { y: 44, opacity: 0, duration: 0.8 }, 45.7);
+      tl.from("#s6-body", { y: 24, opacity: 0, duration: 0.7 }, 46.6);
+
+      /* ===== scene 7 : outro (54-60) ===== */
+      scene("#s7 .inner", 54.15, 60);
+      tl.from("#s7-title", { y: 50, opacity: 0, scale: 0.94, transformOrigin: "50% 50%", duration: 0.9 }, 54.4);
+      tl.from("#s7-credit", { y: 20, opacity: 0, duration: 0.7 }, 55.4);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
