@@ -1,6 +1,6 @@
 # The Modern State of Gaming — a HyperFrames example
 
-A 60-second motion-graphics explainer, **authored entirely in HTML/CSS/JS and rendered to
+A ~53-second motion-graphics explainer, **authored entirely in HTML/CSS/JS and rendered to
 MP4** with [HyperFrames](https://github.com/heygen-com/hyperframes) — HeyGen's open-source
 "write HTML, render video" framework built for AI coding agents.
 
@@ -12,41 +12,44 @@ frame-by-frame in headless Chrome, then encodes with FFmpeg.
 
 ## The video
 
-A seven-scene field report on where gaming is in 2026:
+It plays as **one continuous camera flythrough** — no cuts, no dips to black. A virtual camera
+dollies, pans, and zooms through a single wide "world" of seven stations, with parallax depth
+(a drifting starfield, colored glow blobs, and giant ghost words behind each beat) so nothing
+ever sits still:
 
 1. **Title** — "The Modern State of Gaming"
-2. **The scale** — an animated count-up to a ~$190B global market
-3. **Play is everywhere** — mobile / console / PC / cloud platform cards
+2. **The scale** — the camera pushes in as a count-up hits a ~$190B global market
+3. **Play is everywhere** — camera pulls back to reveal the mobile / console / PC / cloud row
 4. **The forever game** — the live-service era (Fortnite, Roblox, Minecraft, GTA Online)
 5. **One dev, millions of players** — the indie renaissance (Balatro, Vampire Survivors, Stardew)
 6. **The tools are re-writing themselves** — AI-assisted game creation
-7. **Outro** — "The game is just getting started"
+7. **Outro** — the camera pulls back for "The game is just getting started"
 
 > Figures are round, illustrative estimates for a motion piece, not a sourced market report.
 
 Rendered output: [`renders/modern-state-of-gaming.mp4`](renders/modern-state-of-gaming.mp4)
-(1920×1080, 30 fps, 60 s).
+(3840×2160, 30 fps, 53 s).
 
 ## What this demonstrates about HyperFrames
 
-- **Video as a web page** — scenes are `class="clip"` elements with `data-start` /
-  `data-duration` / `data-track-index`; the framework owns visibility per time window.
-- **One seekable timeline** — a single `gsap.timeline({ paused: true })` registered on
-  `window.__timelines["main"]`, built synchronously so every frame is reproducible from its
-  time value alone (deterministic render).
-- **A data count-up** — a proxy-object tween drives text + font-size together for the
-  escalating `$190B` stat.
-- **Deterministic ambient motion** — drifting neon glows use finite `repeat` + `yoyo`
-  (no `repeat: -1`, no clocks, no randomness).
-- **Hard-kill scene exits** — each scene fades out and pins `opacity: 0` at its clip boundary
-  so non-linear seeking never leaves stale state.
+- **A virtual camera, not a slideshow** — all seven beats live at fixed coordinates in one big
+  world; a `cam = {x, y, scale}` object is tweened between them and applied as a single
+  `translate()/scale()` on the foreground layer every frame. Transitions *are* camera moves.
+- **Parallax depth** — background layers (`#far`, `#stars`, `#mid`) translate at fractions of the
+  camera position in the same `onUpdate`, so depth reads as real without any 3D engine.
+- **Never-static motion** — a continuous sine drift rides on top of the camera during every
+  "dwell," so even held beats keep breathing.
+- **One seekable timeline** — a single `gsap.timeline({ paused: true })` on
+  `window.__timelines["main"]`; every frame is reproducible from its time value alone.
+- **A data count-up** — a proxy-object tween drives the number + font-size together, fired while
+  the camera pushes in on the `$190B` stat.
 
 ## Bonus: `limits.html` — a "pushing HyperFrames to its limits" reel
 
-A second ~44-second composition ([`limits.html`](limits.html)) that stress-tests what a
+A second ~44-second composition ([`reels/limits.html`](reels/limits.html)) that stress-tests what a
 render-HTML-to-video engine can do **beyond fading text and counting numbers** — every effect
 is deterministic (a pure function of timeline time) and, crucially, **canvas-free** so it
-captures with the standard local renderer:
+captures with the standard local renderer ([`reels/limits.html`](reels/limits.html)):
 
 ![Limits reel contact sheet](snapshots/limits-contact-sheet.jpg)
 
@@ -73,7 +76,7 @@ paused GSAP timeline frame-by-frame, so any frame is reproducible from its time 
 >   (`tl.to({k:0}, {k:1, onUpdate})`), not an empty `{}` — and pin `opacity:0` at each clip
 >   boundary so out-of-order seeks stay clean.
 
-Render it with: `npx hyperframes render -c limits.html --output renders/hyperframes-limits-reel.mp4`
+Render it with: `npx hyperframes render -c reels/limits.html --output renders/hyperframes-limits-reel.mp4`
 
 ## Run it yourself
 
@@ -86,21 +89,21 @@ npm run dev
 # lint + validate + inspect the composition
 npm run check
 
-# capture still frames for review
-npx hyperframes snapshot --at 2.5,11.8,22,31,40,49,57
+# capture still frames for review (camera arrivals)
+npx hyperframes snapshot --at 2.5,10,18,26,34,42,50
 
 # render index.html to MP4
 npm run render
 
 # render the limits reel
-npx hyperframes render -c limits.html --output renders/hyperframes-limits-reel.mp4
+npx hyperframes render -c reels/limits.html --output renders/hyperframes-limits-reel.mp4
 ```
 
 ## Project layout
 
 ```
-index.html       # main video — "The Modern State of Gaming"
-limits.html      # bonus reel — SVG filters, CSS 3D, particles, morph, metaballs, decode
+index.html       # main video — one continuous camera flythrough
+reels/limits.html # bonus reel — SVG filters, CSS 3D, particles, morph, metaballs, decode
 hyperframes.json # framework config (paths, registry)
 meta.json        # project id / name
 renders/         # rendered MP4 outputs
